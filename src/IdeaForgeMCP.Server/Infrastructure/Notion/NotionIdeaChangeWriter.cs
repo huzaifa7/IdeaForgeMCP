@@ -46,8 +46,10 @@ public sealed class NotionIdeaChangeWriter(
 
                 if (preview.Changes.Any(change =>
                     !string.Equals(ReadCanonicalValue(current, change.FieldName), change.Before, StringComparison.Ordinal)))
+                {
                     return new(IdeaChangeExecutionStatus.PreviewStale,
                         "The idea has changed since this preview was created. Create a fresh preview before updating.");
+                }
             }
 
             var unsupportedChange = preview.Changes.FirstOrDefault(change =>
