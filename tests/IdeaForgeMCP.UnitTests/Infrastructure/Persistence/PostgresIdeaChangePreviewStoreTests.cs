@@ -7,7 +7,9 @@ using Xunit;
 namespace IdeaForgeMCP.UnitTests.Infrastructure.Persistence;
 
 [CollectionDefinition("PostgreSQL preview store")]
-public sealed class PostgresPreviewStoreCollection : ICollectionFixture<PostgresPreviewStoreFixture>;
+public sealed class PostgresPreviewStoreCollection : ICollectionFixture<PostgresPreviewStoreFixture>
+{
+}
 
 public sealed class PostgresPreviewStoreFixture : IAsyncLifetime
 {
