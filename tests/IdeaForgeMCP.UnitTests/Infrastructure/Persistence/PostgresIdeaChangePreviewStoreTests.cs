@@ -6,11 +6,8 @@ using Xunit;
 
 namespace IdeaForgeMCP.UnitTests.Infrastructure.Persistence;
 
-[CollectionDefinition(Name)]
-public sealed class PostgresPreviewStoreCollection : ICollectionFixture<PostgresPreviewStoreFixture>
-{
-    public const string Name = "PostgreSQL preview store";
-}
+[CollectionDefinition("PostgreSQL preview store")]
+public sealed class PostgresPreviewStoreCollection : ICollectionFixture<PostgresPreviewStoreFixture>;
 
 public sealed class PostgresPreviewStoreFixture : IAsyncLifetime
 {
@@ -36,7 +33,7 @@ public sealed class PostgresPreviewStoreFixture : IAsyncLifetime
     }
 }
 
-[Collection(PostgresPreviewStoreCollection.Name)]
+[Collection("PostgreSQL preview store")]
 public sealed class PostgresIdeaChangePreviewStoreTests(PostgresPreviewStoreFixture fixture)
 {
     [Fact]
@@ -55,18 +52,20 @@ public sealed class PostgresIdeaChangePreviewStoreTests(PostgresPreviewStoreFixt
     }
 
     [Fact]
-    public async Task TryConsumeAsync_AllowsOnlyOneSuccessfulConsumption()
+    public async Task TryConsumeAsync_ConcurrentRequests_OnlyOneCanConsumePreview()
     {
         var preview = CreatePreview();
         await fixture.Store.SaveAsync(preview, CancellationToken.None);
 
-        var first = await fixture.Store.TryConsumeAsync(
+        var first = fixture.Store.TryConsumeAsync(
             preview.PreviewId, preview.PreviewHash, DateTimeOffset.UtcNow, CancellationToken.None);
-        var second = await fixture.Store.TryConsumeAsync(
+        var second = fixture.Store.TryConsumeAsync(
             preview.PreviewId, preview.PreviewHash, DateTimeOffset.UtcNow, CancellationToken.None);
 
-        Assert.True(first);
-        Assert.False(second);
+        var results = await Task.WhenAll(first, second);
+
+        Assert.Single(results, result => result);
+        Assert.Single(results, result => !result);
         Assert.Null(await fixture.Store.GetAsync(preview.PreviewId, CancellationToken.None));
     }
 
