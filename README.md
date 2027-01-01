@@ -14,7 +14,7 @@ The current implementation includes:
 - Unit tests using xUnit and Moq, plus PostgreSQL integration tests.
 - GitHub Actions build/test CI and CodeQL analysis.
 
-OAuth 2.1, interactive user identity, assistant-specific connection validation, and production hosting/deployment remain outstanding. See the phase-specific design documents for implemented behaviour and limitations.
+Phases 0–4 are implemented. Synology deployment and end-to-end client validation remain outstanding. OAuth 2.1 is deliberately parked; do not add it unless ChatGPT web is selected as a target and its current authentication requirements have been tested. See [to-do.md](to-do.md) for the remaining roadmap and current client-compatibility assessment.
 
 ## Prerequisites
 
@@ -53,6 +53,7 @@ The MCP endpoint is protected by per-client bearer authentication and a per-clie
 
 - [Phase 2 Notion integration implementation specification](https://app.notion.com/p/4488326088c281ac8f5cf1d3aa89c8af)
 - [Overall delivery plan](https://app.notion.com/p/4488326088c281139ecadf2564d4ddc1)
+- [Remaining roadmap](to-do.md)
 
 ## Product boundary
 
