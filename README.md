@@ -30,8 +30,11 @@ Set these environment variables before running:
 - NOTION__DATABASEID
 - Optional: NOTION__DATASOURCEID
 - Optional: NOTION__APIVERSION (defaults to 2026-12-01)
+- Required for server startup: MCPSECURITY__APIKEYS__0__CLIENTID and MCPSECURITY__APIKEYS__0__KEY. Add further clients using index 1, 2, and so on.
+- Optional: MCPSECURITY__RATELIMITPERMITLIMIT (defaults to 60)
+- Optional: MCPSECURITY__RATELIMITWINDOWSECONDS (defaults to 60)
 
-Do not place real credentials in appsettings files or commit them.
+Generate a different random bearer token for each assistant client (for example, `openssl rand -hex 32`). Each key must be at least 32 characters. Do not reuse the Notion token, place real credentials in appsettings files, or commit them.
 
 ## Run locally
 
@@ -42,9 +45,9 @@ dotnet test IdeaForgeMCP.sln
 dotnet run --project src/IdeaForgeMCP.Server/IdeaForgeMCP.Server.csproj --urls http://localhost:3001
 ```
 
-The MCP endpoint is http://localhost:3001/mcp. The health endpoint is http://localhost:3001/health.
+The MCP endpoint is http://localhost:3001/mcp and requires `Authorization: Bearer <client-token>`. The health endpoint is http://localhost:3001/health and remains unauthenticated for container health checks.
 
-The HTTP endpoint is for local development only until authentication, authorisation, rate limiting and production hosting controls are implemented.
+The MCP endpoint is protected by per-client bearer authentication and a per-client fixed-window rate limit. Keep it behind HTTPS for remote use. See [Phase 4 security](docs/phase-4-security.md) before deploying.
 
 ## Source specification
 
