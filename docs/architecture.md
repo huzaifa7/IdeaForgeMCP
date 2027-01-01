@@ -34,6 +34,15 @@ Notion REST API
 
 The first implementation commit establishes the server and Notion connection-validation seam. The full application/domain split will be introduced with the first idea workflow, avoiding empty projects that add no behaviour.
 
+## Change preview and confirmation
+
+- Consequential changes are represented as immutable, field-level previews before any repository write is attempted.
+- A preview identifies the operation, target page (for updates), before/after values, creation time, expiry time and a content hash.
+- The preview hash binds confirmation to the exact diff; changing a proposal requires a new preview.
+- A confirmation request must explicitly assert user confirmation and provide both preview ID and hash.
+- A preview store must support atomic, one-time consumption with expiry and hash validation. Because the MCP transport is stateless, production storage must be durable and shared across server instances; process-local memory is not a valid implementation.
+- The preview contract and deterministic diff builder are implemented first. The persistent store, MCP tools and repository writes are subsequent slices.
+
 ## Transport
 
 Streamable HTTP is the initial transport because the product is intended to be reachable by remote assistant clients. The SDK HTTP transport is stateless by default in the v2 line. Local stdio packaging remains a possible additional distribution path, not a separate business-logic implementation.
