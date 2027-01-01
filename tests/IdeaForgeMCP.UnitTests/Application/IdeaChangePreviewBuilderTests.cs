@@ -122,7 +122,7 @@ public sealed class IdeaChangePreviewBuilderTests
             Now,
             TimeSpan.FromMinutes(5));
 
-        var change = Assert.Single(preview.Changes.Where(item => item.FieldName == "Categories"));
+        var change = Assert.Single(preview.Changes, item => item.FieldName == "Categories");
         Assert.Equal("""["finance","a, b"]""", change.After);
     }
 
