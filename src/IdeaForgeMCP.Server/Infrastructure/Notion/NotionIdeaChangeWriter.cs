@@ -46,7 +46,7 @@ public sealed class NotionIdeaChangeWriter(
                         "The idea has changed since this preview was created. Create a fresh preview before updating.");
             }
 
-            var properties = BuildProperties(preview.Changes, schema);
+            var properties = BuildProperties(preview.Changes, schema, preview.Kind == IdeaChangeKind.Create);
             var body = preview.Kind == IdeaChangeKind.Create
                 ? JsonSerializer.Serialize(new
                 {
@@ -105,22 +105,14 @@ public sealed class NotionIdeaChangeWriter(
 
     private static Dictionary<string, object?> BuildProperties(
         IReadOnlyList<IdeaFieldChange> changes,
-        NotionSchemaValidationResult schema)
+        NotionSchemaValidationResult schema,
+        bool requireTitle)
     {
         var properties = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var change in changes)
         {
             if (!schema.Mappings.TryGetValue(change.FieldName, out var mapping))
                 continue;
-
-            object value = mapping.ExpectedType switch
-            {
-                "title" or "rich_text" => new
-                {
-                    rich_text = (object?)null
-                },
-                _ => new { }
-            };
 
             object? notionValue = mapping.ExpectedType switch
             {
@@ -142,8 +134,8 @@ public sealed class NotionIdeaChangeWriter(
                 properties[mapping.NotionName] = notionValue;
         }
 
-        if (!properties.ContainsKey("Idea"))
-            throw new InvalidOperationException("The confirmed change does not contain a title property.");
+        if (requireTitle && !properties.ContainsKey("Idea"))
+            throw new InvalidOperationException("A new idea must include its title property.");
         return properties;
     }
 
