@@ -14,7 +14,9 @@ public sealed class NotionConnectionValidatorTests
     [Fact]
     public async Task ValidateAsync_WhenNotConfigured_ReturnsActionableResultWithoutCallingNotion()
     {
-        var handler = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        // HttpClient disposes its handler; a loose mock allows that normal lifecycle call.
+        // The explicit SendAsync verification below still proves no HTTP request was made.
+        var handler = new Mock<HttpMessageHandler>(MockBehavior.Loose);
         using var client = new HttpClient(handler.Object)
         {
             BaseAddress = new Uri("https://api.notion.com/v1/")
@@ -41,7 +43,8 @@ public sealed class NotionConnectionValidatorTests
         var properties = Enumerable.Range(1, 22)
             .ToDictionary(index => $"property-{index}", _ => new { type = "rich_text" });
 
-        var handler = new Mock<HttpMessageHandler>(MockBehavior.Strict);
+        // HttpClient disposes its handler; request-count verification remains strict about HTTP calls.
+        var handler = new Mock<HttpMessageHandler>(MockBehavior.Loose);
         handler.Protected()
             .SetupSequence<Task<HttpResponseMessage>>(
                 "SendAsync",
