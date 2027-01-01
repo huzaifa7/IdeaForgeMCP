@@ -1,4 +1,5 @@
 using IdeaForgeMCP.Server.Application.Changes;
+using IdeaForgeMCP.Server.Application.Ideas;
 using IdeaForgeMCP.Server.Infrastructure.Notion;
 using IdeaForgeMCP.Server.Infrastructure.Persistence;
 using ModelContextProtocol.AspNetCore;
@@ -17,6 +18,8 @@ builder.Services.AddTransient<INotionConnectionValidator>(
 builder.Services.AddHttpClient<NotionIdeaRepository>(
     client => client.BaseAddress = new Uri("https://api.notion.com/v1/"));
 builder.Services.AddTransient<INotionIdeaRepository>(
+    serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
+builder.Services.AddTransient<IIdeaLookup>(
     serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
 builder.Services.AddScoped<IdeaChangePreviewWorkflow>();
 
