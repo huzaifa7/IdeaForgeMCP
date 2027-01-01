@@ -1,5 +1,5 @@
 using IdeaForgeMCP.Server.Domain.Ideas;
-using IdeaForgeMCP.Server.Infrastructure.Notion;
+using IdeaForgeMCP.Server.Application.Ideas;
 
 namespace IdeaForgeMCP.Server.Application.Changes;
 
@@ -27,7 +27,7 @@ public sealed record IdeaChangePreviewLookupResult(
 /// This phase intentionally stops before any Notion write.
 /// </summary>
 public sealed class IdeaChangePreviewWorkflow(
-    INotionIdeaRepository ideaRepository,
+    IIdeaLookup ideaRepository,
     IIdeaChangePreviewStore? previewStore = null)
 {
     private static readonly TimeSpan PreviewLifetime = TimeSpan.FromMinutes(10);
