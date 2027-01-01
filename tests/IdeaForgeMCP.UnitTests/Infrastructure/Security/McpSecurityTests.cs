@@ -3,6 +3,7 @@ using IdeaForgeMCP.Server.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
@@ -21,7 +22,7 @@ public sealed class McpSecurityTests
             new McpSecurityOptions());
 
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Failures, failure => failure.Contains("At least one MCP API key"));
+        Assert.Contains(result.Failures!, failure => failure.Contains("At least one MCP API key"));
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public sealed class McpSecurityTests
         var result = new McpSecurityOptionsValidator().Validate(Options.DefaultName, options);
 
         Assert.False(result.Succeeded);
-        Assert.Equal(3, result.Failures.Count());
+        Assert.Equal(3, result.Failures!.Count());
     }
 
     [Fact]
