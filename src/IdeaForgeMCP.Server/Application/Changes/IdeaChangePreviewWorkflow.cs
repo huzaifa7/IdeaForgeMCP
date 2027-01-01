@@ -17,6 +17,11 @@ public sealed record IdeaChangeConfirmationResult(
     IdeaChangeConfirmationStatus Status,
     string Message);
 
+public sealed record IdeaChangePreviewLookupResult(
+    bool Found,
+    string Message,
+    IdeaChangePreview? Preview);
+
 /// <summary>
 /// Coordinates preview persistence and explicit, one-time confirmation.
 /// This phase intentionally stops before any Notion write.
