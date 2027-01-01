@@ -18,7 +18,7 @@ public sealed class IdeaBacklogTools(
     [McpServerTool(Name = "notion_search_ideas")]
     [Description("Searches the configured Notion Idea Backlog by title and returns a page of canonical ideas. Use the returned nextCursor to request the next page. This operation is read-only.")]
     public Task<NotionIdeaSearchResult> SearchIdeas(
-        [Description("Optional case-insensitive title text to search for. Omit to browse all ideas.")] string? titleQuery = null,
+        [Description("Optional title text to search for. Omit to browse all ideas.")] string? titleQuery = null,
         [Description("Number of ideas to return (1-100). Defaults to 25.")] int pageSize = 25,
         [Description("Cursor returned by the previous search page. Omit for the first page.")] string? cursor = null,
         CancellationToken cancellationToken = default) =>
@@ -26,7 +26,7 @@ public sealed class IdeaBacklogTools(
 
     [McpServerTool(Name = "notion_get_idea")]
     [Description("Retrieves one idea from the configured Notion Idea Backlog by its Notion page ID. This operation is read-only.")]
-    public Task<Domain.Ideas.Idea?> GetIdea(
+    public Task<IdeaForgeMCP.Server.Domain.Ideas.Idea?> GetIdea(
         [Description("The Notion page ID of the idea to retrieve.")] string pageId,
         CancellationToken cancellationToken = default) =>
         ideaRepository.GetByIdAsync(pageId, cancellationToken);
