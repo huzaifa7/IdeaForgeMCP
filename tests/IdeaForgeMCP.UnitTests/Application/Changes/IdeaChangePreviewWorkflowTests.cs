@@ -1,6 +1,6 @@
 using IdeaForgeMCP.Server.Application.Changes;
 using IdeaForgeMCP.Server.Domain.Ideas;
-using IdeaForgeMCP.Server.Infrastructure.Notion;
+using IdeaForgeMCP.Server.Application.Ideas;
 using Moq;
 using Xunit;
 
@@ -29,7 +29,7 @@ public sealed class IdeaChangePreviewWorkflowTests
     public async Task PreviewUpdateAsync_LoadsCurrentIdeaFromRepositoryAndPersistsDiff()
     {
         var current = CreateIdea("page-123", "Old title");
-        var repository = new Mock<INotionIdeaRepository>();
+        var repository = new Mock<IIdeaLookup>();
         repository.Setup(x => x.GetByIdAsync("page-123", CancellationToken.None))
             .ReturnsAsync(current);
         var store = CreateStore();
@@ -141,7 +141,7 @@ public sealed class IdeaChangePreviewWorkflowTests
     }
 
     private static IdeaChangePreviewWorkflow CreateWorkflow(
-        INotionIdeaRepository? repository = null,
+        IIdeaLookup? repository = null,
         IIdeaChangePreviewStore? store = null)
     {
         var repositoryMock = new Mock<INotionIdeaRepository>();
