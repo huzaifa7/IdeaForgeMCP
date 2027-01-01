@@ -52,7 +52,7 @@ public sealed class IdeaChangePreviewWorkflowTests
     [Fact]
     public async Task PreviewUpdateAsync_WhenIdeaDoesNotExist_ReturnsNullAndDoesNotSave()
     {
-        var repository = new Mock<INotionIdeaRepository>();
+        var repository = new Mock<IIdeaLookup>();
         repository.Setup(x => x.GetByIdAsync("missing", CancellationToken.None))
             .ReturnsAsync((Idea?)null);
         var store = CreateStore();
@@ -144,7 +144,7 @@ public sealed class IdeaChangePreviewWorkflowTests
         IIdeaLookup? repository = null,
         IIdeaChangePreviewStore? store = null)
     {
-        var repositoryMock = new Mock<INotionIdeaRepository>();
+        var repositoryMock = new Mock<IIdeaLookup>();
         return new IdeaChangePreviewWorkflow(repository ?? repositoryMock.Object, store);
     }
 
