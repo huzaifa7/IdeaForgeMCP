@@ -56,13 +56,11 @@ public sealed class NotionConnectionValidatorTests
             })
             .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = JsonContent.Create(new
-                {
-                    properties = new
-                    {
-                        Idea = new { type = "title", title = new { } }
-                    }
-                })
+                // Use literal JSON to preserve Notion's case-sensitive property name ("Idea").
+                Content = new StringContent(
+                    """{"properties":{"Idea":{"type":"title","title":{}}}}""",
+                    System.Text.Encoding.UTF8,
+                    "application/json")
             });
 
         using var client = new HttpClient(handler.Object)
