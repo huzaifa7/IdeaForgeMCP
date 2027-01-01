@@ -63,4 +63,9 @@ Streamable HTTP is the initial transport because the product is intended to be r
 
 ## Security
 
-The MCP endpoint must be protected before remote exposure. The initial scaffold does not yet implement client authentication/authorisation, rate limiting, write tools, or production hosting. Those are explicit follow-up tasks, not assumed capabilities.
+- The `/mcp` endpoint requires a configured per-client bearer token. The token is validated by an ASP.NET Core authentication handler using SHA-256 and fixed-time digest comparison.
+- Authenticated client IDs are server-side claims and partition a fixed-window rate limiter (60 requests per 60 seconds by default; configurable).
+- Startup validation fails closed if no API key is configured or security settings are invalid.
+- `/health` remains unauthenticated for container health checks and should be restricted at the network edge where practical.
+- Remote deployment still requires HTTPS, secure secret injection, network isolation, monitoring and backups. A tunnel is not a replacement for application authentication.
+- OAuth 2.1 and interactive user identity are not implemented. Phase 6 must validate the supported auth configuration in ChatGPT and Claude; add OAuth/OIDC if either client requires it.
