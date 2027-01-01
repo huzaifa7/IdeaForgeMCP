@@ -1,5 +1,8 @@
+using IdeaForgeMCP.Server.Application.Changes;
 using IdeaForgeMCP.Server.Infrastructure.Notion;
+using IdeaForgeMCP.Server.Infrastructure.Persistence;
 using ModelContextProtocol.AspNetCore;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +18,17 @@ builder.Services.AddHttpClient<NotionIdeaRepository>(
     client => client.BaseAddress = new Uri("https://api.notion.com/v1/"));
 builder.Services.AddTransient<INotionIdeaRepository>(
     serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
+
+var previewStoreConnectionString = builder.Configuration.GetConnectionString("IdeaForge");
+if (!string.IsNullOrWhiteSpace(previewStoreConnectionString))
+{
+    builder.Services.AddSingleton(NpgsqlDataSource.Create(previewStoreConnectionString));
+    builder.Services.AddSingleton<PostgresIdeaChangePreviewStore>();
+    builder.Services.AddSingleton<IIdeaChangePreviewStore>(
+        serviceProvider => serviceProvider.GetRequiredService<PostgresIdeaChangePreviewStore>());
+    builder.Services.AddHostedService<PostgresIdeaChangePreviewStore>(
+        serviceProvider => serviceProvider.GetRequiredService<PostgresIdeaChangePreviewStore>());
+}
 
 builder.Services
     .AddMcpServer()

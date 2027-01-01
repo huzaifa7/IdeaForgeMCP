@@ -18,7 +18,7 @@ Define a provider-neutral contract for reviewing proposed idea creates and updat
 
 ## Stateless transport constraint
 
-The production preview store must be durable and shared across requests and server instances. An in-memory store would lose previews on restart and would not provide reliable one-time consumption when multiple instances are running. A concrete store and MCP tools are deliberately deferred to the next implementation slice.
+The production preview store must be durable and shared across requests and server instances. An in-memory store would lose previews on restart and would not provide reliable one-time consumption when multiple instances are running. The PostgreSQL store is implemented in Phase 3A; MCP tools and confirmation orchestration remain deferred.
 
 ## Acceptance criteria
 
@@ -33,9 +33,8 @@ The production preview store must be durable and shared across requests and serv
 
 ## Deferred
 
-- Persistent preview-store implementation.
 - MCP preview and confirmation tools.
 - Notion create/update calls.
 - Idempotency and ambiguous-timeout reconciliation.
 - Conflict detection against the latest Notion page.
-- Dedicated test-database integration tests.
+- Notion create/update integration tests.
