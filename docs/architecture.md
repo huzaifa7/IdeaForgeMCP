@@ -18,6 +18,8 @@ Application use cases
     |
     +---- Provider-neutral idea model
     |
+    +---- PostgreSQL operational state (previews, confirmations, idempotency)
+    |
     v
 Notion repository abstraction
     |
@@ -29,7 +31,7 @@ Notion REST API
 - **Server:** hosting, transport, MCP tool registration and composition root.
 - **Application:** use cases and ports; no Notion or MCP SDK dependencies.
 - **Domain:** canonical idea model, validation and business rules.
-- **Infrastructure:** Notion API adapter, configuration and external-service concerns.
+- **Infrastructure:** Notion API adapter, PostgreSQL persistence, configuration and external-service concerns.
 - **UnitTests:** fast isolated tests. Contract and integration tests will be added as the adapter grows.
 
 The first implementation commit establishes the server and Notion connection-validation seam. The full application/domain split will be introduced with the first idea workflow, avoiding empty projects that add no behaviour.
@@ -40,8 +42,11 @@ The first implementation commit establishes the server and Notion connection-val
 - A preview identifies the operation, target page (for updates), before/after values, creation time, expiry time and a content hash.
 - The preview hash binds confirmation to the exact diff; changing a proposal requires a new preview.
 - A confirmation request must explicitly assert user confirmation and provide both preview ID and hash.
-- A preview store must support atomic, one-time consumption with expiry and hash validation. Because the MCP transport is stateless, production storage must be durable and shared across server instances; process-local memory is not a valid implementation.
-- The preview contract and deterministic diff builder are implemented first. The persistent store, MCP tools and repository writes are subsequent slices.
+- The preview store must support atomic, one-time consumption with expiry and hash validation.
+- The PostgreSQL implementation stores preview payloads as JSONB and uses a conditional SQL UPDATE with RETURNING as the atomic one-time-consumption boundary.
+- PostgreSQL is operational state only. Notion remains the source of truth for idea records.
+- Configure the database with ConnectionStrings__IdeaForge. When configured, the server creates the preview table and index at startup. The application does not silently fall back to process-local storage.
+- The persistence adapter is implemented before exposing preview/confirmation MCP tools. No Notion writes are introduced by this slice.
 
 ## Transport
 
