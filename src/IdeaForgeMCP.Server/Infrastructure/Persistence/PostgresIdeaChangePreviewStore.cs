@@ -23,9 +23,7 @@ public sealed class PostgresIdeaChangePreviewStore(NpgsqlDataSource dataSource) 
                 preview_hash varchar(64) NOT NULL,
                 expires_at timestamptz NOT NULL,
                 consumed_at timestamptz NULL,
-                preview_json jsonb NOT NULL,
-                CONSTRAINT ck_idea_change_previews_expiry
-                    CHECK (expires_at > '-infinity'::timestamptz)
+                preview_json jsonb NOT NULL
             );
             CREATE INDEX IF NOT EXISTS ix_idea_change_previews_expiry
                 ON idea_change_previews (expires_at)
@@ -60,7 +58,8 @@ public sealed class PostgresIdeaChangePreviewStore(NpgsqlDataSource dataSource) 
 
         command.Parameters.AddWithValue("preview_id", NpgsqlDbType.Uuid, preview.PreviewId);
         command.Parameters.AddWithValue("preview_hash", NpgsqlDbType.Varchar, preview.PreviewHash);
-        command.Parameters.AddWithValue("expires_at", NpgsqlDbType.TimestampTz, preview.ExpiresAt);
+        command.Parameters.AddWithValue(
+            "expires_at", NpgsqlDbType.TimestampTz, preview.ExpiresAt.ToUniversalTime());
         command.Parameters.AddWithValue("preview_json", NpgsqlDbType.Jsonb, json);
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -110,9 +109,10 @@ public sealed class PostgresIdeaChangePreviewStore(NpgsqlDataSource dataSource) 
             RETURNING preview_id;
             """);
 
+        var utcNow = now.ToUniversalTime();
         command.Parameters.AddWithValue("preview_id", NpgsqlDbType.Uuid, previewId);
         command.Parameters.AddWithValue("preview_hash", NpgsqlDbType.Varchar, previewHash);
-        command.Parameters.AddWithValue("now", NpgsqlDbType.TimestampTz, now);
+        command.Parameters.AddWithValue("now", NpgsqlDbType.TimestampTz, utcNow);
 
         var consumedId = await command.ExecuteScalarAsync(cancellationToken);
         return consumedId is Guid;
