@@ -21,7 +21,8 @@ public sealed class IdeaBacklogToolsTests
             .Setup(service => service.ValidateAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected);
 
-        var tools = new IdeaBacklogTools(validator.Object);
+        var repository = new Mock<INotionIdeaRepository>(MockBehavior.Strict);
+        var tools = new IdeaBacklogTools(validator.Object, repository.Object);
 
         var result = await tools.ValidateNotionConnection(CancellationToken.None);
 

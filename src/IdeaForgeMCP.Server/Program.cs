@@ -11,6 +11,11 @@ builder.Services.AddHttpClient<NotionConnectionValidator>(
 builder.Services.AddTransient<INotionConnectionValidator>(
     serviceProvider => serviceProvider.GetRequiredService<NotionConnectionValidator>());
 
+builder.Services.AddHttpClient<NotionIdeaRepository>(
+    client => client.BaseAddress = new Uri("https://api.notion.com/v1/"));
+builder.Services.AddTransient<INotionIdeaRepository>(
+    serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
+
 builder.Services
     .AddMcpServer()
     .WithHttpTransport()
