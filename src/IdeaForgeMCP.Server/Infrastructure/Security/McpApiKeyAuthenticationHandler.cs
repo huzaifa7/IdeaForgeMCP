@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace IdeaForgeMCP.Server.Infrastructure.Security;
 
-public sealed class McpApiKeyAuthenticationHandler(
+public class McpApiKeyAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> schemeOptions,
     ILoggerFactory logger,
     UrlEncoder encoder,
