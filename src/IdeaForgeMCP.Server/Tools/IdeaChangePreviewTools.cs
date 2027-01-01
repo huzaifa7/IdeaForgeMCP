@@ -28,7 +28,7 @@ public sealed class IdeaChangePreviewTools(IdeaChangePreviewWorkflow workflow)
     }
 
     [McpServerTool(Name = "notion_confirm_idea_change")]
-    [Description("Consumes a stored preview after explicit user confirmation. Requires the exact preview ID and hash. This phase does not write to Notion.")]
+    [Description("Executes a stored preview after explicit user confirmation. Requires the exact preview ID and hash. A preview can be used only once; Notion writes are not automatically retried. If the result is ambiguous, check Notion manually before trying again.")]
     public Task<IdeaChangeConfirmationResult> ConfirmIdeaChange(
         [Description("The exact preview ID returned by the preview tool.")] Guid previewId,
         [Description("The exact preview hash returned by the preview tool.")] string previewHash,

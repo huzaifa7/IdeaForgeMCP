@@ -21,6 +21,12 @@ builder.Services.AddTransient<INotionIdeaRepository>(
     serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
 builder.Services.AddTransient<IIdeaLookup>(
     serviceProvider => serviceProvider.GetRequiredService<NotionIdeaRepository>());
+
+builder.Services.AddHttpClient<NotionIdeaChangeWriter>(
+    client => client.BaseAddress = new Uri("https://api.notion.com/v1/"));
+builder.Services.AddTransient<IIdeaChangeWriter>(
+    serviceProvider => serviceProvider.GetRequiredService<NotionIdeaChangeWriter>());
+
 builder.Services.AddScoped<IdeaChangePreviewWorkflow>();
 
 var previewStoreConnectionString = builder.Configuration.GetConnectionString("IdeaForge");

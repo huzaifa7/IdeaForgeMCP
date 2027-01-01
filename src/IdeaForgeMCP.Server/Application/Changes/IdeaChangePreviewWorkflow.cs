@@ -10,12 +10,19 @@ public enum IdeaChangeConfirmationStatus
     PreviewNotFoundOrExpired,
     PreviewAlreadyConsumed,
     PreviewHashMismatch,
-    PreviewStoreUnavailable
+    PreviewStoreUnavailable,
+    WriterUnavailable,
+    WriteFailed,
+    OutcomeUnknown,
+    PreviewStale,
+    TargetNotFound
 }
 
 public sealed record IdeaChangeConfirmationResult(
     IdeaChangeConfirmationStatus Status,
-    string Message);
+    string Message,
+    string? NotionPageId = null,
+    string? IdeaId = null);
 
 public sealed record IdeaChangePreviewLookupResult(
     bool Found,
@@ -23,12 +30,12 @@ public sealed record IdeaChangePreviewLookupResult(
     IdeaChangePreview? Preview);
 
 /// <summary>
-/// Coordinates preview persistence and explicit, one-time confirmation.
-/// This phase intentionally stops before any Notion write.
+/// Coordinates preview persistence, explicit confirmation and a single Notion write attempt.
 /// </summary>
 public sealed class IdeaChangePreviewWorkflow(
     IIdeaLookup ideaRepository,
-    IIdeaChangePreviewStore? previewStore = null)
+    IIdeaChangePreviewStore? previewStore = null,
+    IIdeaChangeWriter? changeWriter = null)
 {
     private static readonly TimeSpan PreviewLifetime = TimeSpan.FromMinutes(10);
 
@@ -110,11 +117,29 @@ public sealed class IdeaChangePreviewWorkflow(
             DateTimeOffset.UtcNow,
             cancellationToken);
 
-        return consumed
-            ? new(IdeaChangeConfirmationStatus.Confirmed,
-                "The preview was confirmed and consumed exactly once. No Notion content has been written in this phase.")
-            : new(IdeaChangeConfirmationStatus.PreviewAlreadyConsumed,
-                "The preview could not be consumed because it expired or another request already consumed it. No Notion content was written.");
+        if (!consumed)
+        {
+            return new(IdeaChangeConfirmationStatus.PreviewAlreadyConsumed,
+                "The preview could not be consumed because it expired or another request already consumed it. No Notion write was attempted.");
+        }
+
+        if (changeWriter is null)
+        {
+            return new(IdeaChangeConfirmationStatus.WriterUnavailable,
+                "The preview was consumed, but Notion write execution is not configured.");
+        }
+
+        var execution = await changeWriter.ExecuteAsync(preview, cancellationToken);
+        var status = execution.Status switch
+        {
+            IdeaChangeExecutionStatus.Written => IdeaChangeConfirmationStatus.Confirmed,
+            IdeaChangeExecutionStatus.PreviewStale => IdeaChangeConfirmationStatus.PreviewStale,
+            IdeaChangeExecutionStatus.TargetNotFound => IdeaChangeConfirmationStatus.TargetNotFound,
+            IdeaChangeExecutionStatus.OutcomeUnknown => IdeaChangeConfirmationStatus.OutcomeUnknown,
+            _ => IdeaChangeConfirmationStatus.WriteFailed
+        };
+
+        return new(status, execution.Message, execution.NotionPageId, execution.IdeaId);
     }
 
     private IIdeaChangePreviewStore GetStore() =>
