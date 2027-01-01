@@ -4,17 +4,17 @@ A purpose-built Model Context Protocol server for capturing, organising, evaluat
 
 ## Current implementation
 
-The first foundation branch establishes:
+The current implementation includes:
 
-- .NET 10 / C# ASP.NET Core host.
-- Microsoft's official MCP C# SDK through the ModelContextProtocol.AspNetCore package.
+- .NET 10 / C# ASP.NET Core host and Microsoft's official MCP C# SDK.
 - Stateless Streamable HTTP transport at /mcp and a health endpoint at /health.
-- A Notion connection-validation tool that retrieves the configured database, resolves its data source, and reads the live schema.
-- Safe error messages that do not return credentials or raw Notion error payloads.
-- Unit tests using xUnit and Moq.
+- Notion schema validation, idea search/read, and preview-confirmed create/update workflows.
+- PostgreSQL-backed, expiring, one-time preview storage.
+- Per-client bearer authentication and fixed-window request limiting on /mcp.
+- Unit tests using xUnit and Moq, plus PostgreSQL integration tests.
 - GitHub Actions build/test CI and CodeQL analysis.
 
-This is an initial foundation, not a completed Phase 2 implementation. Search/read/create/update, idempotency, conflict detection, retry policy, dedicated test-database integration tests, authentication for remote deployment, and assistant compatibility remain outstanding.
+OAuth 2.1, interactive user identity, assistant-specific connection validation, and production hosting/deployment remain outstanding. See the phase-specific design documents for implemented behaviour and limitations.
 
 ## Prerequisites
 
