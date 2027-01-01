@@ -40,7 +40,7 @@ public sealed class McpSecurityTests
         var result = new McpSecurityOptionsValidator().Validate(Options.DefaultName, options);
 
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Failures, failure => failure.Contains("configured more than once"));
+        Assert.Contains(result.Failures!, failure => failure.Contains("configured more than once"));
     }
 
     [Fact]
