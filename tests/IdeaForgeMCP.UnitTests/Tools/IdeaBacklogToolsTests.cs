@@ -1,6 +1,7 @@
 using IdeaForgeMCP.Server.Infrastructure.Notion;
 using IdeaForgeMCP.Server.Tools;
 using Moq;
+using Xunit;
 
 namespace IdeaForgeMCP.UnitTests.Tools;
 
