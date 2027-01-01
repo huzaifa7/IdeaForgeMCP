@@ -26,7 +26,7 @@ if (!string.IsNullOrWhiteSpace(previewStoreConnectionString))
     builder.Services.AddSingleton<PostgresIdeaChangePreviewStore>();
     builder.Services.AddSingleton<IIdeaChangePreviewStore>(
         serviceProvider => serviceProvider.GetRequiredService<PostgresIdeaChangePreviewStore>());
-    builder.Services.AddHostedService(
+    builder.Services.AddHostedService<PostgresIdeaChangePreviewStore>(
         serviceProvider => serviceProvider.GetRequiredService<PostgresIdeaChangePreviewStore>());
 }
 
