@@ -28,6 +28,11 @@ public static class IdeaChangePreviewBuilder
                 $"Preview lifetime must be greater than zero and no more than {MaximumLifetime.TotalMinutes} minutes.");
         }
 
+        if (!Enum.IsDefined(proposal.Kind))
+        {
+            throw new ArgumentOutOfRangeException(nameof(proposal), "The idea change kind is not supported.");
+        }
+
         if (proposal.Kind == IdeaChangeKind.Create && proposal.Current is not null)
         {
             throw new ArgumentException("A create preview cannot include a current idea.", nameof(proposal));
@@ -70,7 +75,7 @@ public static class IdeaChangePreviewBuilder
             hash,
             now,
             now.Add(lifetime),
-            changes);
+            Array.AsReadOnly(changes));
     }
 
     private static IEnumerable<IdeaFieldChange> BuildChanges(IdeaChangeProposal proposal)
@@ -118,7 +123,7 @@ public static class IdeaChangePreviewBuilder
     private static string? FormatCategories(IReadOnlyList<string>? categories) =>
         categories is null || categories.Count == 0
             ? null
-            : string.Join(", ", categories);
+            : JsonSerializer.Serialize(categories);
 
     private static string CalculateHash(
         IdeaChangeKind kind,
