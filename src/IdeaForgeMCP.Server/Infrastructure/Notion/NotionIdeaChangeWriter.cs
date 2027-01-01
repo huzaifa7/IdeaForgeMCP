@@ -138,7 +138,9 @@ public sealed class NotionIdeaChangeWriter(
         foreach (var change in changes)
         {
             if (!schema.Mappings.TryGetValue(change.FieldName, out var mapping))
+            {
                 continue;
+            }
 
             object? notionValue = mapping.ExpectedType switch
             {
