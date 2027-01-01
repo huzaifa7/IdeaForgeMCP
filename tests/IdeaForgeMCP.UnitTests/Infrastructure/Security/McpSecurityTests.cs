@@ -83,8 +83,8 @@ public sealed class McpSecurityTests
         var result = await AuthenticateAsync(null);
 
         Assert.False(result.Succeeded);
-        Assert.False(result.Failure is not null);
-        Assert.False(result.None is false);
+        Assert.Null(result.Failure);
+        Assert.True(result.None);
     }
 
     private static async Task<AuthenticateResult> AuthenticateAsync(string? authorizationHeader)
