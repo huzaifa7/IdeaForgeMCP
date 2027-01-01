@@ -33,9 +33,9 @@ The production preview store must be durable and shared across requests and serv
 
 ## Deferred
 
-- Persistent preview-store implementation.
+- MCP preview and confirmation tools.
 - MCP preview and confirmation tools.
 - Notion create/update calls.
 - Idempotency and ambiguous-timeout reconciliation.
 - Conflict detection against the latest Notion page.
-- Dedicated test-database integration tests.
+- Notion create/update integration tests.
