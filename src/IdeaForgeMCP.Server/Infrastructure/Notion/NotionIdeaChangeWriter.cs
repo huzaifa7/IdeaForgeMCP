@@ -46,6 +46,12 @@ public sealed class NotionIdeaChangeWriter(
                         "The idea has changed since this preview was created. Create a fresh preview before updating.");
             }
 
+            var unsupportedChange = preview.Changes.FirstOrDefault(change =>
+                change.After is not null && !schema.Mappings.ContainsKey(change.FieldName));
+            if (unsupportedChange is not null)
+                return new(IdeaChangeExecutionStatus.WriteFailed,
+                    $"The Notion data source is missing the optional property for '{unsupportedChange.FieldName}'. No write was attempted.");
+
             var properties = BuildProperties(preview.Changes, schema, preview.Kind == IdeaChangeKind.Create);
             var body = preview.Kind == IdeaChangeKind.Create
                 ? JsonSerializer.Serialize(new
@@ -70,23 +76,31 @@ public sealed class NotionIdeaChangeWriter(
                     $"Notion rejected the write with HTTP {status}. The preview has been consumed; review Notion before creating a new preview.");
             }
 
-            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-            var page = document.RootElement;
-            var pageId = page.TryGetProperty("id", out var id) ? id.GetString() : preview.TargetPageId;
+            string? pageId = preview.TargetPageId;
             string? ideaId = null;
-            if (pageId is not null)
+            try
             {
-                try { ideaId = NotionIdeaPageMapper.Map(page, schema).IdeaId; }
-                catch (JsonException) { /* The write succeeded; a generated ID is optional in the result. */ }
+                await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+                using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+                var page = document.RootElement;
+                if (page.TryGetProperty("id", out var id))
+                    pageId = id.GetString() ?? pageId;
+                if (pageId is not null)
+                    ideaId = NotionIdeaPageMapper.Map(page, schema).IdeaId;
+            }
+            catch (JsonException)
+            {
+                // A 2xx response means Notion accepted the write even if its response body is unusable.
             }
 
             return new(IdeaChangeExecutionStatus.Written,
-                preview.Kind == IdeaChangeKind.Create ? "The idea was created in Notion." : "The idea was updated in Notion.",
+                preview.Kind == IdeaChangeKind.Create
+                    ? "Notion accepted the create request."
+                    : "Notion accepted the update request.",
                 pageId,
                 ideaId);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             return new(IdeaChangeExecutionStatus.OutcomeUnknown,
                 "The Notion request timed out or was interrupted. Its outcome is unknown. Check Notion manually before attempting another write.");
