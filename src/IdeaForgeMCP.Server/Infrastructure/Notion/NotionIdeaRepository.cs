@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using IdeaForgeMCP.Server.Domain.Ideas;
 using Microsoft.Extensions.Options;
 
@@ -223,13 +222,14 @@ public sealed class NotionIdeaRepository(
             Encoding.UTF8,
             "application/json");
 
-    private static async Task EnsureSuccessAsync(
+    private static Task EnsureSuccessAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (response.IsSuccessStatusCode)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         // Deliberately do not include Notion response bodies: they may contain user data.
@@ -243,7 +243,6 @@ public sealed class NotionIdeaRepository(
             _ => $"The Notion API returned HTTP {statusCode}."
         };
 
-        await Task.CompletedTask.WaitAsync(cancellationToken);
         throw new HttpRequestException(reason, null, response.StatusCode);
     }
 }
