@@ -22,12 +22,10 @@ public sealed class NotionConnectionValidator(
                 "Notion is not configured. Set Notion__ApiKey and Notion__DatabaseId.");
         }
 
-        using var request = new HttpRequestMessage(
+        using var request = CreateRequest(
             HttpMethod.Get,
-            $"databases/{Uri.EscapeDataString(settings.DatabaseId)}");
-
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
-        request.Headers.Add("Notion-Version", settings.ApiVersion);
+            $"databases/{Uri.EscapeDataString(settings.DatabaseId)}",
+            settings);
 
         try
         {
@@ -60,7 +58,9 @@ public sealed class NotionConnectionValidator(
             }
 
             await using var databaseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using var database = await JsonDocument.ParseAsync(databaseStream, cancellationToken: cancellationToken);
+            using var database = await JsonDocument.ParseAsync(
+                databaseStream,
+                cancellationToken: cancellationToken);
 
             if (!database.RootElement.TryGetProperty("data_sources", out var dataSources) ||
                 dataSources.ValueKind != JsonValueKind.Array ||
@@ -92,12 +92,10 @@ public sealed class NotionConnectionValidator(
                 return new NotionConnectionResult(false, "Notion returned an invalid data source identifier.");
             }
 
-            using var schemaRequest = new HttpRequestMessage(
+            using var schemaRequest = CreateRequest(
                 HttpMethod.Get,
-                $"data_sources/{Uri.EscapeDataString(dataSourceId)}");
-
-            schemaRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
-            schemaRequest.Headers.Add("Notion-Version", settings.ApiVersion);
+                $"data_sources/{Uri.EscapeDataString(dataSourceId)}",
+                settings);
 
             using var schemaResponse = await httpClient.SendAsync(schemaRequest, cancellationToken);
 
@@ -113,18 +111,24 @@ public sealed class NotionConnectionValidator(
             }
 
             await using var schemaStream = await schemaResponse.Content.ReadAsStreamAsync(cancellationToken);
-            using var schema = await JsonDocument.ParseAsync(schemaStream, cancellationToken: cancellationToken);
+            using var schemaDocument = await JsonDocument.ParseAsync(
+                schemaStream,
+                cancellationToken: cancellationToken);
 
-            var propertyCount = schema.RootElement.TryGetProperty("properties", out var properties) &&
-                                properties.ValueKind == JsonValueKind.Object
-                ? properties.EnumerateObject().Count()
-                : 0;
+            var schema = NotionDatabaseSchema.Parse(schemaDocument.RootElement);
+            var validation = NotionIdeaSchemaMapper.Validate(schema);
+            var message = validation.IsCompatible
+                ? "Connected to the configured Notion database. The live schema is compatible with the IdeaForge canonical model."
+                : "Connected to the configured Notion database, but its schema is incompatible. Write operations are disabled until the reported mismatches are resolved.";
 
             return new NotionConnectionResult(
                 true,
-                "Connected to the configured Notion database and read its data source schema.",
+                message,
                 dataSourceId,
-                propertyCount);
+                schema.Properties.Count,
+                validation.IsCompatible,
+                validation.Errors,
+                validation.MissingOptionalProperties);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -143,10 +147,21 @@ public sealed class NotionConnectionValidator(
         }
         catch (JsonException)
         {
-            logger.LogWarning("Notion returned an invalid JSON response during connection validation.");
+            logger.LogWarning("Notion returned an invalid schema response during connection validation.");
             return new NotionConnectionResult(
                 false,
-                "Notion returned an unexpected response. Check the configured API version.");
+                "Notion returned an unexpected response. Check the configured API version and database schema.");
         }
+    }
+
+    private static HttpRequestMessage CreateRequest(
+        HttpMethod method,
+        string relativeUri,
+        NotionOptions settings)
+    {
+        var request = new HttpRequestMessage(method, relativeUri);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ApiKey);
+        request.Headers.Add("Notion-Version", settings.ApiVersion);
+        return request;
     }
 }
