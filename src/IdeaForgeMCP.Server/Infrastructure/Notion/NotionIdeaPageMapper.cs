@@ -111,6 +111,11 @@ public static class NotionIdeaPageMapper
         var segments = value.Value.EnumerateArray()
             .Select(segment =>
             {
+                if (segment.ValueKind != JsonValueKind.Object)
+                {
+                    throw new JsonException("A Notion text segment was not an object.");
+                }
+
                 if (segment.TryGetProperty("plain_text", out var plainText) &&
                     plainText.ValueKind == JsonValueKind.String)
                 {
@@ -253,7 +258,7 @@ public static class NotionIdeaPageMapper
             !DateTimeOffset.TryParse(
                 value.Value.GetString(),
                 CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
+                DateTimeStyles.None,
                 out var timestamp))
         {
             throw new JsonException($"The Notion timestamp value for '{canonicalName}' was invalid.");
