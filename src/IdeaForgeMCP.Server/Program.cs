@@ -6,8 +6,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<NotionOptions>(
     builder.Configuration.GetSection(NotionOptions.SectionName));
 
-builder.Services.AddHttpClient<INotionConnectionValidator, NotionConnectionValidator>(
+builder.Services.AddHttpClient<NotionConnectionValidator>(
     client => client.BaseAddress = new Uri("https://api.notion.com/v1/"));
+builder.Services.AddTransient<INotionConnectionValidator>(
+    serviceProvider => serviceProvider.GetRequiredService<NotionConnectionValidator>());
 
 builder.Services
     .AddMcpServer()
