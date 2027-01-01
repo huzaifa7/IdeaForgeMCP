@@ -3,7 +3,7 @@ namespace IdeaForgeMCP.Server.Domain.Ideas;
 public sealed record Idea
 {
     public required string Title { get; init; }
-    public int? IdeaId { get; init; }
+    public string? IdeaId { get; init; }
     public string? Problem { get; init; }
     public string? TargetUser { get; init; }
     public string? ProposedSolution { get; init; }
