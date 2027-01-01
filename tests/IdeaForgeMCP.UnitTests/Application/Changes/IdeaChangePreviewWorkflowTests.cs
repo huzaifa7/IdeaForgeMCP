@@ -109,13 +109,23 @@ public sealed class IdeaChangePreviewWorkflowTests
         store.Setup(x => x.TryConsumeAsync(
                 preview.PreviewId, preview.PreviewHash, It.IsAny<DateTimeOffset>(), CancellationToken.None))
             .ReturnsAsync(true);
-        var workflow = CreateWorkflow(store: store.Object);
+        var writer = new Mock<IIdeaChangeWriter>();
+        writer.Setup(x => x.ExecuteAsync(preview, CancellationToken.None))
+            .ReturnsAsync(new IdeaChangeExecutionResult(
+                IdeaChangeExecutionStatus.Written,
+                "The idea was created in Notion.",
+                "created-page",
+                "IDEA-42"));
+        var workflow = CreateWorkflow(store: store.Object, writer: writer.Object);
 
         var result = await workflow.ConfirmAsync(
             new ConfirmIdeaChangeRequest(preview.PreviewId, preview.PreviewHash, true),
             CancellationToken.None);
 
         Assert.Equal(IdeaChangeConfirmationStatus.Confirmed, result.Status);
+        Assert.Equal("created-page", result.NotionPageId);
+        Assert.Equal("IDEA-42", result.IdeaId);
+        writer.Verify(x => x.ExecuteAsync(preview, CancellationToken.None), Times.Once);
         store.Verify(x => x.TryConsumeAsync(
             preview.PreviewId, preview.PreviewHash, It.IsAny<DateTimeOffset>(), CancellationToken.None), Times.Once);
     }
@@ -142,10 +152,11 @@ public sealed class IdeaChangePreviewWorkflowTests
 
     private static IdeaChangePreviewWorkflow CreateWorkflow(
         IIdeaLookup? repository = null,
-        IIdeaChangePreviewStore? store = null)
+        IIdeaChangePreviewStore? store = null,
+        IIdeaChangeWriter? writer = null)
     {
         var repositoryMock = new Mock<IIdeaLookup>();
-        return new IdeaChangePreviewWorkflow(repository ?? repositoryMock.Object, store);
+        return new IdeaChangePreviewWorkflow(repository ?? repositoryMock.Object, store, writer);
     }
 
     private static Idea CreateIdea(string pageId, string title) => new()
