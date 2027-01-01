@@ -33,16 +33,20 @@ public class McpApiKeyAuthenticationHandler(
         }
 
         var presentedKeyHash = SHA256.HashData(Encoding.UTF8.GetBytes(parsedHeader.Parameter));
-        var matchingClient = securityOptions.CurrentValue.ApiKeys.FirstOrDefault(apiKey =>
+        McpApiKey? matchingClient = null;
+        foreach (var apiKey in securityOptions.CurrentValue.ApiKeys)
         {
             if (string.IsNullOrWhiteSpace(apiKey.Key))
             {
-                return false;
+                continue;
             }
 
             var configuredKeyHash = SHA256.HashData(Encoding.UTF8.GetBytes(apiKey.Key));
-            return CryptographicOperations.FixedTimeEquals(presentedKeyHash, configuredKeyHash);
-        });
+            if (CryptographicOperations.FixedTimeEquals(presentedKeyHash, configuredKeyHash))
+            {
+                matchingClient = apiKey;
+            }
+        }
 
         if (matchingClient is null)
         {
