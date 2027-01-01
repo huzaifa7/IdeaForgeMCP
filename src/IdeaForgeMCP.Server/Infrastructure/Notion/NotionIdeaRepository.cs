@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using IdeaForgeMCP.Server.Application.Ideas;
 using IdeaForgeMCP.Server.Domain.Ideas;
 using Microsoft.Extensions.Options;
 
@@ -28,7 +29,7 @@ public sealed record NotionIdeaSearchResult(
 /// </summary>
 public sealed class NotionIdeaRepository(
     HttpClient httpClient,
-    IOptions<NotionOptions> options) : INotionIdeaRepository
+    IOptions<NotionOptions> options) : INotionIdeaRepository, IIdeaLookup
 {
     private const int MaximumPageSize = 100;
     private readonly NotionOptions _settings = options.Value;
