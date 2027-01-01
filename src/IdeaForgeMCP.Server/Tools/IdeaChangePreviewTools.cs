@@ -16,15 +16,15 @@ public sealed class IdeaChangePreviewTools(IdeaChangePreviewWorkflow workflow)
 
     [McpServerTool(Name = "notion_preview_idea_update")]
     [Description("Retrieves the current idea from Notion and stores a 10-minute field-level preview of the proposed update. Does not write to Notion.")]
-    public async Task<object> PreviewUpdateIdea(
+    public async Task<IdeaChangePreviewLookupResult> PreviewUpdateIdea(
         [Description("The Notion page ID of the existing idea.")] string pageId,
         [Description("The complete proposed user-editable state of the idea. Null or omitted optional fields are treated as cleared.")] IdeaDraft draft,
         CancellationToken cancellationToken = default)
     {
         var preview = await workflow.PreviewUpdateAsync(pageId, draft, cancellationToken);
         return preview is null
-            ? new { found = false, message = "No idea was found for the supplied Notion page ID." }
-            : new { found = true, preview };
+            ? new IdeaChangePreviewLookupResult(false, "No idea was found for the supplied Notion page ID.", null)
+            : new IdeaChangePreviewLookupResult(true, "Preview created. No Notion content has been changed.", preview);
     }
 
     [McpServerTool(Name = "notion_confirm_idea_change")]
