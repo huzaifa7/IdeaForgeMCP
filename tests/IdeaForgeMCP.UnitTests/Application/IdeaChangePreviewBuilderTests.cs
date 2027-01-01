@@ -113,6 +113,30 @@ public sealed class IdeaChangePreviewBuilderTests
     }
 
     [Fact]
+    public void Build_CategoriesWithCommas_RemainUnambiguousInDiff()
+    {
+        var proposed = CreateIdea() with { Categories = ["finance", "a, b"] };
+
+        var preview = IdeaChangePreviewBuilder.Build(
+            new IdeaChangeProposal(IdeaChangeKind.Create, null, proposed),
+            Now,
+            TimeSpan.FromMinutes(5));
+
+        var change = Assert.Single(preview.Changes.Where(item => item.FieldName == "Categories"));
+        Assert.Equal("""["finance","a, b"]""", change.After);
+    }
+
+    [Fact]
+    public void Build_UnsupportedChangeKind_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            IdeaChangePreviewBuilder.Build(
+                new IdeaChangeProposal((IdeaChangeKind)99, null, CreateIdea()),
+                Now,
+                TimeSpan.FromMinutes(5)));
+    }
+
+    [Fact]
     public void Build_SameProposal_ProducesSameContentHash()
     {
         var proposal = new IdeaChangeProposal(
