@@ -34,11 +34,15 @@ public sealed class NotionIdeaChangeWriter(
             if (preview.Kind == IdeaChangeKind.Update)
             {
                 if (string.IsNullOrWhiteSpace(preview.TargetPageId))
+                {
                     return new(IdeaChangeExecutionStatus.WriteFailed, "The update preview has no target page.");
+                }
 
                 var current = await ideaLookup.GetByIdAsync(preview.TargetPageId, cancellationToken);
                 if (current is null)
+                {
                     return new(IdeaChangeExecutionStatus.TargetNotFound, "The target idea no longer exists.");
+                }
 
                 if (preview.Changes.Any(change =>
                     !string.Equals(ReadCanonicalValue(current, change.FieldName), change.Before, StringComparison.Ordinal)))
@@ -49,8 +53,10 @@ public sealed class NotionIdeaChangeWriter(
             var unsupportedChange = preview.Changes.FirstOrDefault(change =>
                 change.After is not null && !schema.Mappings.ContainsKey(change.FieldName));
             if (unsupportedChange is not null)
+            {
                 return new(IdeaChangeExecutionStatus.WriteFailed,
                     $"The Notion data source is missing the optional property for '{unsupportedChange.FieldName}'. No write was attempted.");
+            }
 
             var properties = BuildProperties(preview.Changes, schema, preview.Kind == IdeaChangeKind.Create);
             var body = preview.Kind == IdeaChangeKind.Create
@@ -84,9 +90,13 @@ public sealed class NotionIdeaChangeWriter(
                 using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
                 var page = document.RootElement;
                 if (page.TryGetProperty("id", out var id))
+                {
                     pageId = id.GetString() ?? pageId;
+                }
                 if (pageId is not null)
+                {
                     ideaId = NotionIdeaPageMapper.Map(page, schema).IdeaId;
+                }
             }
             catch (JsonException)
             {
@@ -145,11 +155,15 @@ public sealed class NotionIdeaChangeWriter(
             };
 
             if (notionValue is not null)
+            {
                 properties[mapping.NotionName] = notionValue;
+            }
         }
 
         if (requireTitle && !properties.ContainsKey("Idea"))
+        {
             throw new InvalidOperationException("A new idea must include its title property.");
+        }
         return properties;
     }
 
@@ -190,16 +204,22 @@ public sealed class NotionIdeaChangeWriter(
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         var result = NotionIdeaSchemaMapper.Validate(NotionDatabaseSchema.Parse(document.RootElement));
         if (!result.IsCompatible)
+        {
             throw new InvalidOperationException("The Notion data source schema is incompatible.");
+        }
         return result;
     }
 
     private async Task<string> GetDataSourceIdAsync(CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(_settings.DataSourceId))
+        {
             return _settings.DataSourceId;
+        }
         if (string.IsNullOrWhiteSpace(_settings.DatabaseId))
+        {
             throw new InvalidOperationException("Notion database configuration is missing.");
+        }
 
         using var request = CreateRequest(HttpMethod.Get, $"databases/{Uri.EscapeDataString(_settings.DatabaseId)}");
         using var response = await httpClient.SendAsync(request, cancellationToken);
@@ -208,7 +228,9 @@ public sealed class NotionIdeaChangeWriter(
         using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
         var sources = document.RootElement.GetProperty("data_sources");
         if (sources.GetArrayLength() == 0)
+        {
             throw new JsonException("The Notion database has no data source.");
+        }
         return sources[0].GetProperty("id").GetString()
             ?? throw new JsonException("The Notion data source identifier is missing.");
     }
@@ -216,12 +238,16 @@ public sealed class NotionIdeaChangeWriter(
     private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? body = null)
     {
         if (string.IsNullOrWhiteSpace(_settings.ApiKey))
+        {
             throw new InvalidOperationException("Notion integration credentials are not configured.");
+        }
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
         request.Headers.Add("Notion-Version", _settings.ApiVersion);
         if (body is not null)
+        {
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
         return request;
     }
 }
